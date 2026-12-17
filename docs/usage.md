@@ -8,7 +8,7 @@ The models, GPUs, options and Python interface of ServeRoofline. Worked examples
 The model is a Hugging Face repo id, or the path to a `config.json` or its folder. The tool reads only the
 `config.json`, never the weights, and needs no data beyond the package, since its trained estimators ship with it. A
 repo id that is not built in is read from the Hugging Face Hub; built-in models and a local `config.json` work
-offline. For a gated or private model, download its `config.json` and pass the path.
+offline. For a gated or private model, set `HF_TOKEN` in your environment, or download its `config.json` and pass the path.
 
 The models of ServeRoofline-Bench are built in, under these repo ids:
 

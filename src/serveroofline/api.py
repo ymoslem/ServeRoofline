@@ -17,6 +17,7 @@ import difflib
 import json
 import numbers
 import math
+import os
 import re
 import threading
 import urllib.error
@@ -138,12 +139,15 @@ KNOWN = {
 
 def _fetch_config(repo: str) -> dict:
     url = f"https://huggingface.co/{repo}/resolve/main/config.json"
+    token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
+    headers = {"Authorization": f"Bearer {token.strip()}"} if token and token.strip() else {}
+    req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(url, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=30) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         raise ValueError(f"could not read {url} (HTTP {e.code}); check the repo id, or for a gated or private model, "
-                         "pass the path to its config.json instead") from None
+                         "set HF_TOKEN or pass the path to its config.json instead") from None
     except (urllib.error.URLError, OSError) as e:
         raise ValueError(f"could not reach huggingface.co to read {repo}'s config.json ({getattr(e, 'reason', e)}); "
                          "built-in models and a local config.json work offline") from None

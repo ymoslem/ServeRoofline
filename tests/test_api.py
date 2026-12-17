@@ -497,3 +497,42 @@ def test_as_dict_is_one_flat_row_per_estimate():
     assert all(not isinstance(v, (dict, list, tuple)) for v in row.values())
     assert row["best_ms"] == e.best_ms and row["running"] == e.running and row["closest_test"] == e.reference.test
     assert row["test_error_roofline_pct"] == e.reference.roofline and row["warnings"] == "; ".join(e.warnings)
+
+
+def test_fetch_config_sends_hf_token_header_when_set(monkeypatch):
+    import io
+    import json
+    import urllib.request
+
+    seen = {}
+
+    def fake_urlopen(req, timeout=30):
+        seen["url"] = req.full_url
+        seen["auth"] = req.get_header("Authorization")
+        return io.BytesIO(json.dumps({"architectures": ["LlamaForCausalLM"]}).encode())
+
+    monkeypatch.setenv("HF_TOKEN", "hf_test_token_123")
+    monkeypatch.delenv("HUGGING_FACE_HUB_TOKEN", raising=False)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    cfg = api._fetch_config("org/gated-model")
+    assert cfg == {"architectures": ["LlamaForCausalLM"]}
+    assert seen["url"] == "https://huggingface.co/org/gated-model/resolve/main/config.json"
+    assert seen["auth"] == "Bearer hf_test_token_123"
+
+
+def test_fetch_config_omits_auth_header_when_no_token(monkeypatch):
+    import io
+    import json
+    import urllib.request
+
+    seen = {}
+
+    def fake_urlopen(req, timeout=30):
+        seen["auth"] = req.get_header("Authorization")
+        return io.BytesIO(json.dumps({"ok": True}).encode())
+
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.delenv("HUGGING_FACE_HUB_TOKEN", raising=False)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    assert api._fetch_config("org/public-model") == {"ok": True}
+    assert seen["auth"] is None
