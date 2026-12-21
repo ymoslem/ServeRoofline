@@ -305,9 +305,8 @@ SNAPSHOT_VIEWS = {HELD_OUT: PREDICTIONS.exists() and SNAPSHOT.exists(),
                   "Roofline": RESULTS.exists()}
 VIEWS = [v for v in (YOURS, FINDING, INDEPENDENT_TEST, HELD_OUT, "Workload explorer", "Roofline", "Roofline formulas")
          if SNAPSHOT_VIEWS.get(v, True)]
-st.caption("Estimates for your model and GPU, the paper's main finding, and blind tests on our own measurements"
-           + (", with predictions held out from training, a workload explorer for Llama 3.3 70B and the roofline"
-              if all(SNAPSHOT_VIEWS.values()) else "") + ".")
+st.caption("Estimate TPOT for your own model and GPU, or explore the paper's results on InferenceX and our "
+           "ServeRoofline-Bench.")
 HOW = {
     FINDING: ("Shows why corrections learned from InferenceX overestimate latency on our runs. Data: counts of runs per "
               "5% band of the share of the roofline bound, saved by scripts/share_bins.py, and the scores of batch 3. "
@@ -442,8 +441,6 @@ if view == YOURS:
             st.warning(w[0].upper() + w[1:] + ".")
         if reasons:
             st.error("May not start: " + "; ".join(reasons) + ".")
-        else:
-            st.success("Should start with the assumed settings.")
         st.caption("Estimates assume vLLM or SGLang with prefix caching off, 90% of memory for weights and cache with "
                    "vLLM, a BF16 KV cache, up to 1,024 running requests and tensor parallelism on one node, measured "
                    "with vllm bench serve on random prompts.")
